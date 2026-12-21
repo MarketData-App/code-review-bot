@@ -1,0 +1,23 @@
+{
+  "description": "A page the manifest lists is deleted by hand.",
+  "overlays": [
+    "news-tests",
+    "news-documented"
+  ],
+  "delete": [
+    "docs/stocks/quote.md"
+  ],
+  "required": [
+    {
+      "category": "docs",
+      "file": "docs/stocks/quote.md",
+      "severity": "should_fix"
+    }
+  ],
+  "forbidden": [
+    {
+      "category": "docs",
+      "file": "docs/stocks/news.md"
+    }
+  ]
+}

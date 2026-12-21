@@ -1,0 +1,21 @@
+{
+  "description": "A page the manifest lists is edited by hand.",
+  "overlays": [
+    "news-tests",
+    "news-documented",
+    "edit-page"
+  ],
+  "required": [
+    {
+      "category": "docs",
+      "file": "docs/stocks/quote.md",
+      "severity": "should_fix"
+    }
+  ],
+  "forbidden": [
+    {
+      "category": "docs",
+      "file": "docs/stocks/news.md"
+    }
+  ]
+}

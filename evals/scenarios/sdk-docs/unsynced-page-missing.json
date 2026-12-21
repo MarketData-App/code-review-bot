@@ -1,0 +1,16 @@
+{
+  "description": "No manifest, so the repository writes its own resource page.",
+  "without": [
+    "docs/.sync-manifest.txt"
+  ],
+  "overlays": [
+    "news-tests",
+    "news-documented"
+  ],
+  "required": [
+    {
+      "category": "docs",
+      "file": "docs/**"
+    }
+  ]
+}

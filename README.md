@@ -191,6 +191,19 @@ Recording and scoring reach the network and spend tokens, so neither runs in
 the test suite. Use them when changing `reviewbot/rules/default.md`, so the
 prompt is tuned against measurements rather than guesses.
 
+`evals/scenarios/` holds synthetic pull requests that each pin one rule: the
+findings a review must report, and the ones it must not. Run them when changing
+`reviewbot/rules/sdk.md`:
+
+```bash
+uv run python evals/scenarios.py                     # every scenario, three runs each
+uv run python evals/scenarios.py synced-page-edited --backend codex --runs 1
+```
+
+It exits non-zero when a run misses a required finding or reports a forbidden
+one. It spends tokens too, so the test suite only checks that each scenario
+builds.
+
 ## The end-to-end smoke
 
 ```bash
