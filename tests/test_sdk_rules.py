@@ -57,6 +57,29 @@ def test_the_surface_is_referred_to_by_name_and_not_by_a_section_number():
     assert "This repository's own rules, below" in SDK
 
 
+def test_a_synced_repository_is_recognised_by_its_manifest():
+    """The condition is the file, so a newly synced SDK needs no rule change."""
+    assert "**A repository with `docs/.sync-manifest.txt` does not write its own" in SDK
+    assert "Decide by the file, not by the language" in SDK
+
+
+def test_editing_a_synced_page_is_still_a_finding():
+    """The next sync overwrites it, so the edit belongs in `documentation`."""
+    assert "listed in `docs/.sync-manifest.txt` is a `should_fix` finding" in SDK
+    assert "the next sync\noverwrites the edit" in SDK
+    assert "do not report it." in SDK
+
+
+def test_the_sync_exception_keeps_the_doc_comment_readme_and_changelog():
+    assert "The doc comment, the README and the `CHANGELOG.md` entry are still required." in SDK
+    for required in [
+        "the docstring or the doc comment on the public method",
+        "the README, when the method list or the quick start changes",
+        "the `CHANGELOG.md` entry",
+    ]:
+        assert required in SDK, required
+
+
 def test_the_gotchas_are_traps_and_not_a_copy_of_the_requirements():
     """Section 8 exists because the SDKs already IMPLEMENT the requirements.
 

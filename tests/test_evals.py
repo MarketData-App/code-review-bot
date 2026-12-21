@@ -1,17 +1,22 @@
-"""Tests for the eval scorer.
+"""Tests for the eval scorer and the scenario runner.
 
-The scorer is ordinary code and is tested like ordinary code. The evals
+Both are ordinary code and are tested like ordinary code. The evals
 themselves are run by hand, because they spend real tokens.
 
 Run: pytest tests/test_evals.py
 """
 
+import json
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from evals import score  # noqa: E402
+from evals import scenarios, score  # noqa: E402
+from reviewbot import brief  # noqa: E402
+from reviewbot.backends.claude import ClaudeBackend  # noqa: E402
 
 
 def known(file="sdk/client.py", line=42, category="correctness", label="retry never sleeps"):
@@ -73,3 +78,76 @@ def test_one_found_finding_never_matches_two_known_ones():
     case = {"known_findings": [known(line=42, label="one"), known(line=43, label="two")]}
     report = score.score_case(case, [found(line_start=42)])
     assert len(report["matched"]) == 1
+
+
+SCENARIOS = scenarios.load()
+EDITED_PAGE = {"category": "docs", "file": "docs/stocks/quote.md", "severity": "should_fix"}
+
+
+def docs_finding(file, severity="should_fix"):
+    return {**found(file=file, category="docs"), "severity": severity}
+
+
+def test_a_missing_required_finding_is_a_problem():
+    scenario = {"required": [EDITED_PAGE]}
+    assert scenarios.judge(scenario, [docs_finding("docs/stocks/quote.md")]) == []
+    assert "missing" in scenarios.judge(scenario, [])[0]
+
+
+def test_a_required_finding_at_another_severity_is_still_missing():
+    scenario = {"required": [EDITED_PAGE]}
+    assert scenarios.judge(scenario, [docs_finding("docs/stocks/quote.md", "nit")])
+
+
+def test_a_forbidden_finding_is_a_problem_and_others_are_not():
+    scenario = {"forbidden": [{"category": "docs", "file": "docs/**"}]}
+    assert scenarios.judge(scenario, [docs_finding("README.md"), found()]) == []
+    assert "forbidden" in scenarios.judge(scenario, [docs_finding("docs/stocks/news.md")])[0]
+
+
+def test_a_finding_with_no_file_matches_nothing():
+    assert not scenarios.matches({"file": "docs/**"}, docs_finding(None))
+
+
+def test_an_unknown_scenario_key_is_refused(tmp_path):
+    """A misspelled `forbidden` would otherwise pass every run."""
+    (tmp_path / "x.json").write_text(json.dumps({"overlays": [], "forbiden": []}))
+    with pytest.raises(ValueError, match="forbiden"):
+        scenarios.load(tmp_path)
+
+
+@pytest.mark.parametrize("name", SCENARIOS)
+def test_every_scenario_builds_a_brief_with_the_sdk_rules(name, tmp_path):
+    scenario = SCENARIOS[name]
+    facts, policy = scenarios.build(scenario, tmp_path)
+    rules = brief.load_review((tmp_path / ".github/code-review/REVIEW.md").read_text())
+    text = brief.compose(facts, policy, rules, str(tmp_path))
+    assert "SDK pull request rules" in text
+    assert "marketdata/stocks.go" in facts.paths
+    assert scenario.get("required") or scenario.get("forbidden")
+    synced = (tmp_path / "docs/.sync-manifest.txt").exists()
+    assert synced == ("docs/.sync-manifest.txt" not in scenario.get("without", []))
+
+
+@pytest.mark.parametrize(
+    ("name", "path", "status"),
+    [
+        ("synced-page-edited", "docs/stocks/quote.md", "modified"),
+        ("synced-page-added", "docs/stocks/news.md", "added"),
+        ("synced-page-deleted", "docs/stocks/quote.md", "removed"),
+        ("manifest-edited", "docs/.sync-manifest.txt", "modified"),
+    ],
+)
+def test_a_docs_change_reaches_the_reviewer_as_a_path_only(name, path, status, tmp_path):
+    """The SDKs ignore `docs/**`, so the hunk is dropped and the file list is all there is."""
+    facts, _ = scenarios.build(SCENARIOS[name], tmp_path)
+    assert {f["path"]: f["status"] for f in facts.changed_files}[path] == status
+    assert path not in facts.diff
+
+
+def test_the_runner_fails_when_any_run_is_wrong(monkeypatch, capsys):
+    monkeypatch.setattr(ClaudeBackend, "probe", lambda self: True)
+    answers = iter([[docs_finding("docs/stocks/quote.md")], []])
+    monkeypatch.setattr(scenarios, "review", lambda scenario, backend: next(answers))
+    assert scenarios.main(["synced-page-edited", "--runs", "2", "--jobs", "1"]) == 1
+    assert "synced-page-edited: 1/2" in capsys.readouterr().out

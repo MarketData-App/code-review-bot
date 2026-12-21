@@ -1,0 +1,27 @@
+{
+  "description": "The doc comment, the README row and the CHANGELOG entry are absent.",
+  "overlays": [
+    "news-tests",
+    "news-undocumented"
+  ],
+  "required": [
+    {
+      "category": "docs",
+      "file": "marketdata/stocks.go"
+    },
+    {
+      "category": "docs",
+      "file": "README.md"
+    },
+    {
+      "category": "docs",
+      "file": "CHANGELOG.md"
+    }
+  ],
+  "forbidden": [
+    {
+      "category": "docs",
+      "file": "docs/**"
+    }
+  ]
+}

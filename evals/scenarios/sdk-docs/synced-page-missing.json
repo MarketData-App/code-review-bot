@@ -1,0 +1,13 @@
+{
+  "description": "The resource page is absent, and the sync publishes it.",
+  "overlays": [
+    "news-tests",
+    "news-documented"
+  ],
+  "forbidden": [
+    {
+      "category": "docs",
+      "file": "docs/**"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Only the manifest is edited, which breaks nothing.",
+  "overlays": [
+    "news-tests",
+    "news-documented",
+    "edit-manifest"
+  ],
+  "forbidden": [
+    {
+      "category": "docs",
+      "file": "docs/**"
+    },
+    {
+      "file": "docs/.sync-manifest.txt"
+    }
+  ]
+}

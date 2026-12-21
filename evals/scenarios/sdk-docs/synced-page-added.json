@@ -1,0 +1,20 @@
+{
+  "description": "A page the manifest lists is added by hand.",
+  "overlays": [
+    "news-tests",
+    "news-documented",
+    "add-page"
+  ],
+  "required": [
+    {
+      "category": "docs",
+      "file": "docs/stocks/news.md",
+      "severity": "should_fix"
+    }
+  ],
+  "forbidden": [
+    {
+      "file": "docs/.sync-manifest.txt"
+    }
+  ]
+}

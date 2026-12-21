@@ -1,0 +1,6 @@
+ignore_paths:
+  - "docs/**"
+  - "*.md"
+  - ".github/**/*.md"
+  - "**/*.lock"
+  - "**/dist/**"

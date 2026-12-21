@@ -162,6 +162,21 @@ return type each need, in the same pull request:
 - the README, when the method list or the quick start changes
 - the `CHANGELOG.md` entry
 
+**A repository with `docs/.sync-manifest.txt` does not write its own resource
+pages.** The `documentation` repository publishes them and a workflow copies
+them in, so do not ask for the resource page here and do not report it missing.
+The change to the page goes in a separate pull request to `documentation`.
+
+In such a repository, a pull request that modifies, adds or deletes a file
+listed in `docs/.sync-manifest.txt` is a `should_fix` finding: the next sync
+overwrites the edit. Ask for the change to go to the `documentation` repository
+instead. The manifest itself is on its own list, and editing it breaks nothing:
+do not report it.
+
+The doc comment, the README and the `CHANGELOG.md` entry are still required.
+Decide by the file, not by the language: a repository without
+`docs/.sync-manifest.txt` needs the resource page in the same pull request.
+
 ## 8. Gotchas: where a compliant SDK drifts
 
 These SDKs already implement the requirements document. This section is not a
