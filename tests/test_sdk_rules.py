@@ -65,9 +65,31 @@ def test_a_synced_repository_is_recognised_by_its_manifest():
 
 def test_editing_a_synced_page_is_still_a_finding():
     """The next sync overwrites it, so the edit belongs in `documentation`."""
-    assert "listed in `docs/.sync-manifest.txt` is a `should_fix` finding" in SDK
-    assert "the next sync\noverwrites the edit" in SDK
-    assert "do not report it." in SDK
+    assert "Two changes\nare a `should_fix` finding" in SDK
+    assert (
+        "- a file listed in the manifest that is modified or deleted: the next sync\n  overwrites"
+        in SDK
+    )
+    assert "in the `documentation` repository instead" in SDK
+
+
+def test_a_new_page_is_a_finding_whether_or_not_it_is_listed():
+    """An unlisted page is never deleted by the sync, so it never reaches the published docs."""
+    assert "- a new file under `docs/`, outside `docs/adr/`" in SDK
+    assert "whether or not the manifest lists it" in SDK
+
+
+def test_the_documents_the_sdk_keeps_and_the_manifest_are_not_reported():
+    assert "Editing a file that exists and is not listed is fine" in SDK
+    assert "So is editing the manifest" in SDK
+    assert "Do not report either." in SDK
+
+
+def test_the_manifest_paths_are_relative_to_docs():
+    """The manifest lists `README.md`; read literally, that is the root README this section requires."""
+    assert (
+        "are relative to\n`docs/`: its `README.md` is `docs/README.md`, not the root README" in SDK
+    )
 
 
 def test_the_sync_exception_keeps_the_doc_comment_readme_and_changelog():

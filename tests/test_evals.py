@@ -105,6 +105,11 @@ def test_a_forbidden_finding_is_a_problem_and_others_are_not():
     assert "forbidden" in scenarios.judge(scenario, [docs_finding("docs/stocks/news.md")])[0]
 
 
+def test_a_finding_two_patterns_forbid_is_reported_once():
+    scenario = {"forbidden": [{"file": "docs/**"}, {"file": "docs/MIGRATION.md"}]}
+    assert len(scenarios.judge(scenario, [docs_finding("docs/MIGRATION.md")])) == 1
+
+
 def test_a_finding_with_no_file_matches_nothing():
     assert not scenarios.matches({"file": "docs/**"}, docs_finding(None))
 
@@ -134,6 +139,9 @@ def test_every_scenario_builds_a_brief_with_the_sdk_rules(name, tmp_path):
     [
         ("synced-page-edited", "docs/stocks/quote.md", "modified"),
         ("synced-page-added", "docs/stocks/news.md", "added"),
+        ("synced-page-new-unlisted", "docs/stocks/news.md", "added"),
+        ("adr-added", "docs/adr/ADR-002-news-single-article.md", "added"),
+        ("unlisted-doc-edited", "docs/MIGRATION.md", "modified"),
         ("synced-page-deleted", "docs/stocks/quote.md", "removed"),
         ("manifest-edited", "docs/.sync-manifest.txt", "modified"),
     ],
@@ -151,3 +159,18 @@ def test_the_runner_fails_when_any_run_is_wrong(monkeypatch, capsys):
     monkeypatch.setattr(scenarios, "review", lambda scenario, backend: next(answers))
     assert scenarios.main(["synced-page-edited", "--runs", "2", "--jobs", "1"]) == 1
     assert "synced-page-edited: 1/2" in capsys.readouterr().out
+
+
+def test_the_unlisted_page_scenario_leaves_the_manifest_alone(tmp_path):
+    """The case the rule missed: a hand-written page the sync never deletes."""
+    facts, _ = scenarios.build(SCENARIOS["synced-page-new-unlisted"], tmp_path)
+    assert "docs/.sync-manifest.txt" not in facts.paths
+    assert "stocks/news.md" not in (tmp_path / "docs/.sync-manifest.txt").read_text()
+
+
+@pytest.mark.parametrize(
+    "name", [n for n, s in SCENARIOS.items() if "news-documented" in s["overlays"]]
+)
+def test_an_updated_root_readme_is_never_a_should_fix(name):
+    """The manifest lists `README.md`, which a literal reading confuses with the root README."""
+    assert {"file": "README.md", "severity": "should_fix"} in SCENARIOS[name]["forbidden"]

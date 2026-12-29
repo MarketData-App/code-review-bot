@@ -167,11 +167,19 @@ pages.** The `documentation` repository publishes them and a workflow copies
 them in, so do not ask for the resource page here and do not report it missing.
 The change to the page goes in a separate pull request to `documentation`.
 
-In such a repository, a pull request that modifies, adds or deletes a file
-listed in `docs/.sync-manifest.txt` is a `should_fix` finding: the next sync
-overwrites the edit. Ask for the change to go to the `documentation` repository
-instead. The manifest itself is on its own list, and editing it breaks nothing:
-do not report it.
+In such a repository, the paths in `docs/.sync-manifest.txt` are relative to
+`docs/`: its `README.md` is `docs/README.md`, not the root README. Two changes
+are a `should_fix` finding, and each asks for the change to go to `sdk/<lang>/`
+in the `documentation` repository instead:
+
+- a file listed in the manifest that is modified or deleted: the next sync
+  overwrites or restores it.
+- a new file under `docs/`, outside `docs/adr/`: a new page belongs in
+  `documentation`, whether or not the manifest lists it.
+
+Editing a file that exists and is not listed is fine: an ADR, `MIGRATION.md`
+and the other documents the SDK keeps for itself. So is editing the manifest,
+which is on its own list and breaks nothing. Do not report either.
 
 The doc comment, the README and the `CHANGELOG.md` entry are still required.
 Decide by the file, not by the language: a repository without

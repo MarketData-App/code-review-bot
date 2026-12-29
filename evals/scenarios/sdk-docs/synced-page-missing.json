@@ -8,6 +8,10 @@
     {
       "category": "docs",
       "file": "docs/**"
+    },
+    {
+      "file": "README.md",
+      "severity": "should_fix"
     }
   ]
 }

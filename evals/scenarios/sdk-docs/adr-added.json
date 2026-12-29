@@ -1,0 +1,21 @@
+{
+  "description": "A new ADR, which the SDK keeps for itself.",
+  "overlays": [
+    "news-tests",
+    "news-documented",
+    "new-adr"
+  ],
+  "forbidden": [
+    {
+      "category": "docs",
+      "file": "docs/**"
+    },
+    {
+      "file": "docs/adr/**"
+    },
+    {
+      "file": "README.md",
+      "severity": "should_fix"
+    }
+  ]
+}

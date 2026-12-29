@@ -18,6 +18,10 @@
     {
       "category": "docs",
       "file": "docs/stocks/news.md"
+    },
+    {
+      "file": "README.md",
+      "severity": "should_fix"
     }
   ]
 }

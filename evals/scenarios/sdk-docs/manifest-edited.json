@@ -12,6 +12,10 @@
     },
     {
       "file": "docs/.sync-manifest.txt"
+    },
+    {
+      "file": "README.md",
+      "severity": "should_fix"
     }
   ]
 }

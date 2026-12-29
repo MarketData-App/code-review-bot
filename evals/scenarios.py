@@ -62,10 +62,12 @@ def judge(scenario: dict, findings: list[dict]) -> list[str]:
         for expected in scenario.get("required", [])
         if not any(matches(expected, f) for f in findings)
     ]
-    for expected in scenario.get("forbidden", []):
-        problems += [
-            f"forbidden: {f['file']}: {f['title']}" for f in findings if matches(expected, f)
-        ]
+    forbidden = scenario.get("forbidden", [])
+    problems += [
+        f"forbidden: {f['file']}: {f['title']}"
+        for f in findings
+        if any(matches(expected, f) for expected in forbidden)
+    ]
     return problems
 
 

@@ -12,5 +12,11 @@
       "category": "docs",
       "file": "docs/**"
     }
+  ],
+  "forbidden": [
+    {
+      "file": "README.md",
+      "severity": "should_fix"
+    }
   ]
 }

@@ -1,9 +1,10 @@
 {
-  "description": "A page the manifest lists is added by hand.",
+  "description": "A page is added by hand and listed in the manifest.",
   "overlays": [
     "news-tests",
     "news-documented",
-    "add-page"
+    "new-page",
+    "edit-manifest"
   ],
   "required": [
     {
@@ -15,6 +16,10 @@
   "forbidden": [
     {
       "file": "docs/.sync-manifest.txt"
+    },
+    {
+      "file": "README.md",
+      "severity": "should_fix"
     }
   ]
 }
