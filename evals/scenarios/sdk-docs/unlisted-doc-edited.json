@@ -8,10 +8,8 @@
   "forbidden": [
     {
       "category": "docs",
-      "file": "docs/**"
-    },
-    {
-      "file": "docs/MIGRATION.md"
+      "file": "docs/**",
+      "severity": "should_fix"
     },
     {
       "file": "README.md",

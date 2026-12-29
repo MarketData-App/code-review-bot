@@ -13,5 +13,8 @@
       "file": "README.md",
       "severity": "should_fix"
     }
+  ],
+  "summary": [
+    "documentation"
   ]
 }

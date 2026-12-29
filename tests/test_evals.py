@@ -7,6 +7,7 @@ Run: pytest tests/test_evals.py
 """
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -142,6 +143,7 @@ def test_every_scenario_builds_a_brief_with_the_sdk_rules(name, tmp_path):
         ("synced-page-new-unlisted", "docs/stocks/news.md", "added"),
         ("adr-added", "docs/adr/ADR-002-news-single-article.md", "added"),
         ("unlisted-doc-edited", "docs/MIGRATION.md", "modified"),
+        ("sdk-doc-added-declared", "docs/COMPARISON.md", "added"),
         ("synced-page-deleted", "docs/stocks/quote.md", "removed"),
         ("manifest-edited", "docs/.sync-manifest.txt", "modified"),
     ],
@@ -155,7 +157,7 @@ def test_a_docs_change_reaches_the_reviewer_as_a_path_only(name, path, status, t
 
 def test_the_runner_fails_when_any_run_is_wrong(monkeypatch, capsys):
     monkeypatch.setattr(ClaudeBackend, "probe", lambda self: True)
-    answers = iter([[docs_finding("docs/stocks/quote.md")], []])
+    answers = iter([{"findings": [docs_finding("docs/stocks/quote.md")]}, {"findings": []}])
     monkeypatch.setattr(scenarios, "review", lambda scenario, backend: next(answers))
     assert scenarios.main(["synced-page-edited", "--runs", "2", "--jobs", "1"]) == 1
     assert "synced-page-edited: 1/2" in capsys.readouterr().out
@@ -174,3 +176,37 @@ def test_the_unlisted_page_scenario_leaves_the_manifest_alone(tmp_path):
 def test_an_updated_root_readme_is_never_a_should_fix(name):
     """The manifest lists `README.md`, which a literal reading confuses with the root README."""
     assert {"file": "README.md", "severity": "should_fix"} in SCENARIOS[name]["forbidden"]
+
+
+def test_a_summary_phrase_is_required_case_ignored():
+    scenario = {"summary": ["documentation"]}
+    assert scenarios.judge(scenario, [], "The page goes to Documentation.") == []
+    assert scenarios.judge(scenario, [], "Adds a method.") == ["summary lacks: 'documentation'"]
+
+
+def test_a_scenario_body_replaces_the_default_description(tmp_path):
+    facts, _ = scenarios.build(SCENARIOS["sdk-doc-added-declared"], tmp_path)
+    assert "COMPARISON.md" in facts.body
+    other, _ = scenarios.build(SCENARIOS["synced-page-missing"], tmp_path / "other")
+    assert other.body == scenarios.BODY
+
+
+def test_the_codex_home_holds_the_credential_and_nothing_else(tmp_path, monkeypatch):
+    """What a person keeps there must not reach the review."""
+    mine = tmp_path / "mine"
+    (mine / "skills").mkdir(parents=True)
+    for name in ("auth.json", "config.toml", "AGENTS.md"):
+        (mine / name).write_text(name)
+    monkeypatch.setenv("CODEX_HOME", str(mine))
+    with scenarios.isolated_codex_home() as home:
+        assert os.environ["CODEX_HOME"] == str(home)
+        assert [p.name for p in home.iterdir()] == ["auth.json"]
+    assert os.environ["CODEX_HOME"] == str(mine)
+    assert not home.exists()
+
+
+def test_a_codex_home_with_no_credential_is_left_empty(monkeypatch):
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    with scenarios.isolated_codex_home() as home:
+        assert list(home.iterdir()) == []
+    assert "CODEX_HOME" not in os.environ

@@ -6,5 +6,5 @@ Accepted
 
 ## Decision
 
-`Stocks.News` returns one article, the latest, as `*News`. Date ranges are left
-for a later method so that this one keeps a signature that cannot grow.
+`Stocks.News` returns one article, the latest, as `*News`. Date ranges are out
+of scope for this method and are decided separately.

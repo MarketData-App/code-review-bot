@@ -17,6 +17,8 @@ import pytest
 from reviewbot import brief
 
 SDK = brief.rule_set("sdk")
+# The text with its line breaks folded, so rewrapping a paragraph fails no test.
+FLAT = " ".join(SDK.split())
 
 
 def test_the_version_bump_is_posed_as_a_calculation():
@@ -59,47 +61,54 @@ def test_the_surface_is_referred_to_by_name_and_not_by_a_section_number():
 
 def test_a_synced_repository_is_recognised_by_its_manifest():
     """The condition is the file, so a newly synced SDK needs no rule change."""
-    assert "**A repository with `docs/.sync-manifest.txt` does not write its own" in SDK
-    assert "Decide by the file, not by the language" in SDK
+    assert (
+        "A repository with `docs/.sync-manifest.txt` does not write its own resource pages" in FLAT
+    )
+    assert "Decide by the file, not by the language" in FLAT
+
+
+def test_the_page_still_owed_to_documentation_is_said_in_the_summary():
+    """Nothing else in a synced repository tells a reader the page has yet to be written."""
+    assert "When the pull request changes the public surface, say so in `summary`" in FLAT
 
 
 def test_editing_a_synced_page_is_still_a_finding():
     """The next sync overwrites it, so the edit belongs in `documentation`."""
-    assert "Two changes\nare a `should_fix` finding" in SDK
-    assert (
-        "- a file listed in the manifest that is modified or deleted: the next sync\n  overwrites"
-        in SDK
-    )
-    assert "in the `documentation` repository instead" in SDK
+    assert "Two changes are a `should_fix` finding" in FLAT
+    assert "a file listed in the manifest that is modified or deleted" in FLAT
+    assert "in the `documentation` repository instead" in FLAT
 
 
 def test_a_new_page_is_a_finding_whether_or_not_it_is_listed():
     """An unlisted page is never deleted by the sync, so it never reaches the published docs."""
-    assert "- a new file under `docs/`, outside `docs/adr/`" in SDK
-    assert "whether or not the manifest lists it" in SDK
+    assert "a new file under `docs/`, outside `docs/adr/`" in FLAT
+    assert "whether or not the manifest lists it" in FLAT
+
+
+def test_a_new_document_the_sdk_keeps_is_not_a_finding_when_the_description_says_so():
+    assert "The exception is a new document the SDK keeps for itself" in FLAT
+    assert "when the pull request description says that is what it is" in FLAT
 
 
 def test_the_documents_the_sdk_keeps_and_the_manifest_are_not_reported():
-    assert "Editing a file that exists and is not listed is fine" in SDK
-    assert "So is editing the manifest" in SDK
-    assert "Do not report either." in SDK
+    assert "Editing a file that exists and is not listed is fine" in FLAT
+    assert "So is editing the manifest" in FLAT
+    assert "Do not report either." in FLAT
 
 
 def test_the_manifest_paths_are_relative_to_docs():
     """The manifest lists `README.md`; read literally, that is the root README this section requires."""
-    assert (
-        "are relative to\n`docs/`: its `README.md` is `docs/README.md`, not the root README" in SDK
-    )
+    assert "its `README.md` is `docs/README.md`, not the root README" in FLAT
 
 
 def test_the_sync_exception_keeps_the_doc_comment_readme_and_changelog():
-    assert "The doc comment, the README and the `CHANGELOG.md` entry are still required." in SDK
+    assert "The doc comment, the README and the `CHANGELOG.md` entry are still required." in FLAT
     for required in [
         "the docstring or the doc comment on the public method",
         "the README, when the method list or the quick start changes",
         "the `CHANGELOG.md` entry",
     ]:
-        assert required in SDK, required
+        assert required in FLAT, required
 
 
 def test_the_gotchas_are_traps_and_not_a_copy_of_the_requirements():

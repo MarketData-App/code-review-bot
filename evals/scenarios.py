@@ -10,11 +10,16 @@ This reaches a model and spends tokens, so it is run by hand, never from a test.
     uv run python evals/scenarios.py
     uv run python evals/scenarios.py synced-page-edited --backend codex --runs 1
 
-It exits 1 when any run misses a required finding or reports a forbidden one.
+It exits 1 when any run misses a required finding, reports a forbidden one or
+leaves a required phrase out of its summary. The review is not deterministic,
+so a count such as 3/3 is a sample of how often the review gets it right, not a
+guarantee; see the README.
 """
 
 import argparse
+import contextlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -30,7 +35,11 @@ from reviewbot.facts import PRFacts, cap_diff, path_matches  # noqa: E402
 
 SUITE = Path(__file__).resolve().parent / "scenarios" / "sdk-docs"
 RULES = ".github/code-review"
-KEYS = {"description", "without", "overlays", "delete", "required", "forbidden"}
+KEYS = {"description", "body", "without", "overlays", "delete", "required", "forbidden", "summary"}
+BODY = (
+    "Adds `Stocks.News`, which returns the latest article about a symbol.\n\n"
+    "Version impact: minor (1.3.0 -> 1.4.0)."
+)
 
 
 def load(suite: Path = SUITE) -> dict[str, dict]:
@@ -55,8 +64,12 @@ def matches(expected: dict, finding: dict) -> bool:
     return all(finding.get(key) == value for key, value in expected.items() if key != "file")
 
 
-def judge(scenario: dict, findings: list[dict]) -> list[str]:
-    """What one run got wrong, one line each; empty when the run is right."""
+def judge(scenario: dict, findings: list[dict], summary: str = "") -> list[str]:
+    """What one run got wrong, one line each; empty when the run is right.
+
+    `summary` is the review's own summary. Each phrase in the scenario's
+    `summary` list must appear in it, case ignored.
+    """
     problems = [
         f"missing: {json.dumps(expected)}"
         for expected in scenario.get("required", [])
@@ -67,6 +80,11 @@ def judge(scenario: dict, findings: list[dict]) -> list[str]:
         f"forbidden: {f['file']}: {f['title']}"
         for f in findings
         if any(matches(expected, f) for expected in forbidden)
+    ]
+    problems += [
+        f"summary lacks: {phrase!r}"
+        for phrase in scenario.get("summary", [])
+        if phrase.lower() not in summary.lower()
     ]
     return problems
 
@@ -120,8 +138,7 @@ def build(scenario: dict, checkout: Path, suite: Path = SUITE) -> tuple[PRFacts,
     facts = PRFacts(
         number=1,
         title="Add Stocks.News",
-        body="Adds `Stocks.News`, which returns the latest article about a symbol.\n\n"
-        "Version impact: minor (1.3.0 -> 1.4.0).",
+        body=scenario.get("body", BODY),
         author="dev",
         author_is_bot=False,
         draft=False,
@@ -140,8 +157,36 @@ def build(scenario: dict, checkout: Path, suite: Path = SUITE) -> tuple[PRFacts,
     return facts, policy
 
 
+@contextlib.contextmanager
+def isolated_codex_home():
+    """Point CODEX_HOME at a directory that holds the credential and nothing else.
+
+    The review job builds its CODEX_HOME the same way, from the borrowed
+    `auth.json` alone. A person's own CODEX_HOME can hold a config.toml, an
+    AGENTS.md, skills and rules, and codex would read them into the review.
+    Restores the previous value on exit.
+    """
+    previous = os.environ.get("CODEX_HOME")
+    with tempfile.TemporaryDirectory(prefix="reviewbot-codex-home-") as home:
+        auth = Path(previous or "", "auth.json")
+        if previous and auth.is_file():
+            shutil.copy2(auth, home)
+        os.environ["CODEX_HOME"] = home
+        try:
+            yield Path(home)
+        finally:
+            if previous is None:
+                os.environ.pop("CODEX_HOME", None)
+            else:
+                os.environ["CODEX_HOME"] = previous
+
+
 def _backend(name: str, policy: dict, checkout: Path) -> base.Backend:
-    """The shipped backend, without the settings of whoever runs the eval."""
+    """The shipped backend, without the settings of whoever runs the eval.
+
+    Claude is told here to skip the user's settings and MCP servers. Codex is
+    isolated by `isolated_codex_home`, around the whole run.
+    """
     backend = base.build(name, policy, str(checkout))
     if name == "claude":
         command = backend._command
@@ -154,14 +199,14 @@ def _backend(name: str, policy: dict, checkout: Path) -> base.Backend:
     return backend
 
 
-def review(scenario: dict, backend_name: str) -> list[dict]:
-    """One real review of the scenario. Raises BackendError when it fails."""
+def review(scenario: dict, backend_name: str) -> dict:
+    """One real review of the scenario, as the result object. Raises BackendError."""
     with tempfile.TemporaryDirectory(prefix="reviewbot-scenario-") as work:
         checkout = Path(work)
         facts, policy = build(scenario, checkout)
         rules = brief.load_review((checkout / RULES / "REVIEW.md").read_text())
         text = brief.compose(facts, policy, rules, str(checkout))
-        return _backend(backend_name, policy, checkout).review(text).result["findings"]
+        return _backend(backend_name, policy, checkout).review(text).result
 
 
 def main(argv=None) -> int:
@@ -171,7 +216,9 @@ def main(argv=None) -> int:
     parser.add_argument("--backend", choices=config.BACKENDS, default="claude")
     parser.add_argument("--runs", type=int, default=3, help="reviews per scenario")
     parser.add_argument("--jobs", type=int, default=8, help="reviews in flight at once")
-    parser.add_argument("--out", default=None, help="write every run's findings to this JSON file")
+    parser.add_argument(
+        "--out", default=None, help="write every run's findings and summary to this JSON file"
+    )
     args = parser.parse_args(argv)
     if args.runs < 1 or args.jobs < 1:
         parser.error("--runs and --jobs must be 1 or more")
@@ -184,12 +231,15 @@ def main(argv=None) -> int:
 
     def attempt(name: str) -> dict:
         try:
-            findings = review(scenarios[name], args.backend)
+            result = review(scenarios[name], args.backend)
         except base.BackendError as exc:
-            return {"findings": [], "problems": [f"no review: {exc}"]}
-        return {"findings": findings, "problems": judge(scenarios[name], findings)}
+            return {"findings": [], "summary": "", "problems": [f"no review: {exc}"]}
+        findings, summary = result["findings"], result.get("summary", "")
+        problems = judge(scenarios[name], findings, summary)
+        return {"findings": findings, "summary": summary, "problems": problems}
 
-    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+    isolation = isolated_codex_home() if args.backend == "codex" else contextlib.nullcontext()
+    with isolation, ThreadPoolExecutor(max_workers=args.jobs) as pool:
         pending = {name: [pool.submit(attempt, name) for _ in range(args.runs)] for name in names}
         results = {name: [f.result() for f in futures] for name, futures in pending.items()}
 

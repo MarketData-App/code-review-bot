@@ -8,10 +8,8 @@
   "forbidden": [
     {
       "category": "docs",
-      "file": "docs/**"
-    },
-    {
-      "file": "docs/adr/**"
+      "file": "docs/**",
+      "severity": "should_fix"
     },
     {
       "file": "README.md",

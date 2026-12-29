@@ -166,6 +166,8 @@ return type each need, in the same pull request:
 pages.** The `documentation` repository publishes them and a workflow copies
 them in, so do not ask for the resource page here and do not report it missing.
 The change to the page goes in a separate pull request to `documentation`.
+When the pull request changes the public surface, say so in `summary`, so a
+reader knows the page is still owed there.
 
 In such a repository, the paths in `docs/.sync-manifest.txt` are relative to
 `docs/`: its `README.md` is `docs/README.md`, not the root README. Two changes
@@ -175,7 +177,9 @@ in the `documentation` repository instead:
 - a file listed in the manifest that is modified or deleted: the next sync
   overwrites or restores it.
 - a new file under `docs/`, outside `docs/adr/`: a new page belongs in
-  `documentation`, whether or not the manifest lists it.
+  `documentation`, whether or not the manifest lists it. The exception is a
+  new document the SDK keeps for itself, such as a `MIGRATION.md`, when the
+  pull request description says that is what it is.
 
 Editing a file that exists and is not listed is fine: an ADR, `MIGRATION.md`
 and the other documents the SDK keeps for itself. So is editing the manifest,
