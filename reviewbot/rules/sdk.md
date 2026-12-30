@@ -177,9 +177,9 @@ in the `documentation` repository instead:
 - a file listed in the manifest that is modified or deleted: the next sync
   overwrites or restores it.
 - a new file under `docs/`, outside `docs/adr/`: a new page belongs in
-  `documentation`, whether or not the manifest lists it. The exception is a
-  new document the SDK keeps for itself, such as a `MIGRATION.md`, when the
-  pull request description says that is what it is.
+  `documentation`, whether or not the manifest lists it. That includes a new
+  document the SDK means to keep for itself, such as a `MIGRATION.md`: the
+  maintainer can accept the finding.
 
 Editing a file that exists and is not listed is fine: an ADR, `MIGRATION.md`
 and the other documents the SDK keeps for itself. So is editing the manifest,

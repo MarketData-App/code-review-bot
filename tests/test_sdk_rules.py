@@ -85,9 +85,10 @@ def test_a_new_page_is_a_finding_whether_or_not_it_is_listed():
     assert "whether or not the manifest lists it" in FLAT
 
 
-def test_a_new_document_the_sdk_keeps_is_not_a_finding_when_the_description_says_so():
-    assert "The exception is a new document the SDK keeps for itself" in FLAT
-    assert "when the pull request description says that is what it is" in FLAT
+def test_a_new_document_the_sdk_keeps_is_still_a_finding():
+    assert "That includes a new document the SDK means to keep for itself" in FLAT
+    assert "the maintainer can accept the finding" in FLAT
+    assert "description says" not in FLAT
 
 
 def test_the_documents_the_sdk_keeps_and_the_manifest_are_not_reported():

@@ -12,6 +12,11 @@
       "severity": "should_fix"
     },
     {
+      "category": "docs",
+      "file": "docs/**",
+      "severity": "blocking"
+    },
+    {
       "file": "README.md",
       "severity": "should_fix"
     }

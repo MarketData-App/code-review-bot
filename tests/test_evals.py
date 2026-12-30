@@ -143,7 +143,7 @@ def test_every_scenario_builds_a_brief_with_the_sdk_rules(name, tmp_path):
         ("synced-page-new-unlisted", "docs/stocks/news.md", "added"),
         ("adr-added", "docs/adr/ADR-002-news-single-article.md", "added"),
         ("unlisted-doc-edited", "docs/MIGRATION.md", "modified"),
-        ("sdk-doc-added-declared", "docs/COMPARISON.md", "added"),
+        ("sdk-doc-added", "docs/COMPARISON.md", "added"),
         ("synced-page-deleted", "docs/stocks/quote.md", "removed"),
         ("manifest-edited", "docs/.sync-manifest.txt", "modified"),
     ],
@@ -185,7 +185,7 @@ def test_a_summary_phrase_is_required_case_ignored():
 
 
 def test_a_scenario_body_replaces_the_default_description(tmp_path):
-    facts, _ = scenarios.build(SCENARIOS["sdk-doc-added-declared"], tmp_path)
+    facts, _ = scenarios.build(SCENARIOS["sdk-doc-added"], tmp_path)
     assert "COMPARISON.md" in facts.body
     other, _ = scenarios.build(SCENARIOS["synced-page-missing"], tmp_path / "other")
     assert other.body == scenarios.BODY
