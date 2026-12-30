@@ -221,9 +221,11 @@ That is also why it stays out of CI: a result that varies would fail there with
 nothing changed. Read the findings as well as the count, to see whether a run
 was right for the right reason.
 
-Both backends run without the configuration of the person running them: Claude
-skips the user's settings and MCP servers, and Codex gets a `CODEX_HOME` holding
-only `auth.json`, as the review job builds it.
+Codex runs without the configuration of the person running it: it gets a
+`CODEX_HOME` holding only `auth.json`, as the review job builds it. Claude skips
+the user's settings and MCP servers, but still reads the rest of `~/.claude`,
+such as memory and skills, so a run on a configured machine is not fully
+comparable with one in the review job.
 
 ## The end-to-end smoke
 

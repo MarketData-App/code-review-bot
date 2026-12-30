@@ -178,10 +178,28 @@ def test_an_updated_root_readme_is_never_a_should_fix(name):
     assert {"file": "README.md", "severity": "should_fix"} in SCENARIOS[name]["forbidden"]
 
 
-def test_a_summary_phrase_is_required_case_ignored():
-    scenario = {"summary": ["documentation"]}
-    assert scenarios.judge(scenario, [], "The page goes to Documentation.") == []
-    assert scenarios.judge(scenario, [], "Adds a method.") == ["summary lacks: 'documentation'"]
+def test_a_summary_phrase_is_required_case_and_backticks_ignored():
+    scenario = {"summary": ["documentation repository"]}
+    assert scenarios.judge(scenario, [], "The page goes to the `Documentation` repository.") == []
+    assert scenarios.judge(scenario, [], "Updates the docs documentation.") == [
+        "summary lacks: 'documentation repository'"
+    ]
+
+
+@pytest.mark.parametrize(
+    "entry, message",
+    [
+        ({"severity": "should_fix"}, "needs a file"),
+        ({"file": "docs/**", "sevrity": "nit"}, "sevrity"),
+        ({"file": "docs/**", "severity": "shouldfix"}, "shouldfix"),
+        ({"file": "docs/**", "category": "doc"}, "unknown category: doc"),
+    ],
+)
+def test_an_entry_that_could_never_match_is_refused(tmp_path, entry, message):
+    """A misspelled entry matches nothing, so a forbidden one would pass every run."""
+    (tmp_path / "x.json").write_text(json.dumps({"overlays": [], "forbidden": [entry]}))
+    with pytest.raises(ValueError, match=message):
+        scenarios.load(tmp_path)
 
 
 def test_a_scenario_body_replaces_the_default_description(tmp_path):

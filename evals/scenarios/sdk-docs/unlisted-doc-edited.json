@@ -8,13 +8,7 @@
   "forbidden": [
     {
       "category": "docs",
-      "file": "docs/**",
-      "severity": "should_fix"
-    },
-    {
-      "category": "docs",
-      "file": "docs/**",
-      "severity": "blocking"
+      "file": "docs/**"
     },
     {
       "file": "README.md",

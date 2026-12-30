@@ -36,6 +36,11 @@ from reviewbot.facts import PRFacts, cap_diff, path_matches  # noqa: E402
 SUITE = Path(__file__).resolve().parent / "scenarios" / "sdk-docs"
 RULES = ".github/code-review"
 KEYS = {"description", "body", "without", "overlays", "delete", "required", "forbidden", "summary"}
+_FINDING = json.loads(
+    (Path(__file__).resolve().parent.parent / "reviewbot/schema/result.json").read_text()
+)["properties"]["findings"]["items"]["properties"]
+# What a `required` or `forbidden` entry may name, and the values the review can report.
+VALUES = {key: set(_FINDING[key]["enum"]) for key in ("category", "severity")}
 BODY = (
     "Adds `Stocks.News`, which returns the latest article about a symbol.\n\n"
     "Version impact: minor (1.3.0 -> 1.4.0)."
@@ -43,15 +48,38 @@ BODY = (
 
 
 def load(suite: Path = SUITE) -> dict[str, dict]:
-    """Every scenario in `suite`, by name. An unknown key raises ValueError."""
+    """Every scenario in `suite`, by name.
+
+    An unknown key, or a `required` or `forbidden` entry that could never match
+    a finding, raises ValueError.
+    """
     scenarios = {}
     for path in sorted(suite.glob("*.json")):
         scenario = json.loads(path.read_text())
         unknown = set(scenario) - KEYS
         if unknown:
             raise ValueError(f"{path.name}: unknown keys: {', '.join(sorted(unknown))}")
+        for kind in ("required", "forbidden"):
+            for entry in scenario.get(kind, []):
+                _check_entry(f"{path.name}: {kind}", entry)
         scenarios[path.stem] = scenario
     return scenarios
+
+
+def _check_entry(where: str, entry: dict) -> None:
+    """Raise ValueError when an entry could never match a finding.
+
+    A misspelled key or value matches nothing, so a `forbidden` entry would
+    pass every run, and one with no `file` would fail only after a paid review.
+    """
+    if "file" not in entry:
+        raise ValueError(f"{where}: an entry needs a file: {json.dumps(entry)}")
+    unknown = set(entry) - {"file"} - set(VALUES)
+    if unknown:
+        raise ValueError(f"{where}: unknown keys: {', '.join(sorted(unknown))}")
+    for key, allowed in VALUES.items():
+        if key in entry and entry[key] not in allowed:
+            raise ValueError(f"{where}: unknown {key}: {entry[key]}")
 
 
 def matches(expected: dict, finding: dict) -> bool:
@@ -68,7 +96,8 @@ def judge(scenario: dict, findings: list[dict], summary: str = "") -> list[str]:
     """What one run got wrong, one line each; empty when the run is right.
 
     `summary` is the review's own summary. Each phrase in the scenario's
-    `summary` list must appear in it, case ignored.
+    `summary` list must appear in it, case and backticks ignored, so
+    "documentation repository" matches "the `documentation` repository".
     """
     problems = [
         f"missing: {json.dumps(expected)}"
@@ -81,10 +110,11 @@ def judge(scenario: dict, findings: list[dict], summary: str = "") -> list[str]:
         for f in findings
         if any(matches(expected, f) for expected in forbidden)
     ]
+    plain = summary.replace("`", "").lower()
     problems += [
         f"summary lacks: {phrase!r}"
         for phrase in scenario.get("summary", [])
-        if phrase.lower() not in summary.lower()
+        if phrase.lower() not in plain
     ]
     return problems
 
