@@ -162,6 +162,34 @@ return type each need, in the same pull request:
 - the README, when the method list or the quick start changes
 - the `CHANGELOG.md` entry
 
+**A repository with `docs/.sync-manifest.txt` does not write its own resource
+pages.** The `documentation` repository publishes them and a workflow copies
+them in, so do not ask for the resource page here and do not report it missing.
+The change to the page goes in a separate pull request to `documentation`.
+When the pull request changes the public surface, say so in `summary`, so a
+reader knows the page is still owed there. On this point the sync overrides the
+SDK requirements document: its resource page is met in `documentation`.
+
+In such a repository, the paths in `docs/.sync-manifest.txt` are relative to
+`docs/`: its `README.md` is `docs/README.md`, not the root README. Two changes
+are a `should_fix` finding, and each asks for the change to go to `sdk/<lang>/`
+in the `documentation` repository instead:
+
+- a file listed in the manifest that is modified or deleted: the next sync
+  overwrites or restores it.
+- a new file under `docs/`, outside `docs/adr/`: a new page belongs in
+  `documentation`, whether or not the manifest lists it. That includes a new
+  document the SDK means to keep for itself, such as a `MIGRATION.md`: the
+  maintainer can accept the finding.
+
+Editing a file that exists and is not listed is fine: an ADR, `MIGRATION.md`
+and the other documents the SDK keeps for itself. So is editing the manifest,
+which is on its own list and breaks nothing. Do not report either.
+
+The doc comment, the README and the `CHANGELOG.md` entry are still required.
+Decide by the file, not by the language: a repository without
+`docs/.sync-manifest.txt` needs the resource page in the same pull request.
+
 ## 8. Gotchas: where a compliant SDK drifts
 
 These SDKs already implement the requirements document. This section is not a

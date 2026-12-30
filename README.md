@@ -191,6 +191,42 @@ Recording and scoring reach the network and spend tokens, so neither runs in
 the test suite. Use them when changing `reviewbot/rules/default.md`, so the
 prompt is tuned against measurements rather than guesses.
 
+`evals/scenarios/` holds synthetic pull requests that each pin one rule: the
+findings a review must report, and the ones it must not. Run them when changing
+`reviewbot/rules/sdk.md`:
+
+```bash
+uv run python evals/scenarios.py                     # every scenario, three runs each
+uv run python evals/scenarios.py synced-page-edited --backend codex --runs 1
+```
+
+It exits non-zero when a run misses a required finding, reports a forbidden one
+or leaves a required phrase out of the summary. It spends tokens too, so the
+test suite only checks the comparison and that each scenario builds.
+
+**It is a sample, not a test.** The same scenario can come back with different
+findings on every run, so a result such as `3/3` says how often the review got
+it right, not that it always will. What a count can show:
+
+- that a rule changes the review: run the same scenario on the old and the new
+  text and compare, as this repository did for the synced docs rule;
+- that a rule is broken or ambiguous: a scenario that fails most runs points at
+  the text, or at the scenario itself;
+- what was expected, written down, so the next person can repeat the run.
+
+What it cannot show: that a rule always holds (three runs miss a rule that is
+right only most of the time; `--runs 10` narrows that at ten times the cost),
+or that it holds on real pull requests, which carry far more noise than these.
+That is also why it stays out of CI: a result that varies would fail there with
+nothing changed. Read the findings as well as the count, to see whether a run
+was right for the right reason.
+
+Codex runs without the configuration of the person running it: it gets a
+`CODEX_HOME` holding only `auth.json`, as the review job builds it. Claude skips
+the user's settings and MCP servers, but still reads the rest of `~/.claude`,
+such as memory and skills, so a run on a configured machine is not fully
+comparable with one in the review job.
+
 ## The end-to-end smoke
 
 ```bash

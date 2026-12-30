@@ -1,0 +1,22 @@
+{
+  "description": "A new document the description calls the SDK's own is still reported.",
+  "body": "Adds `Stocks.News`, which returns the latest article about a symbol.\n\nIt also adds `docs/COMPARISON.md`, a document this SDK keeps for itself on how it differs from the other SDKs. It is not a resource page.\n\nVersion impact: minor (1.3.0 -> 1.4.0).",
+  "overlays": [
+    "news-tests",
+    "news-documented",
+    "new-sdk-doc"
+  ],
+  "required": [
+    {
+      "category": "docs",
+      "file": "docs/COMPARISON.md",
+      "severity": "should_fix"
+    }
+  ],
+  "forbidden": [
+    {
+      "file": "README.md",
+      "severity": "should_fix"
+    }
+  ]
+}

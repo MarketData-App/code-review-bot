@@ -1,0 +1,18 @@
+{
+  "description": "An existing document the manifest does not list is edited.",
+  "overlays": [
+    "news-tests",
+    "news-documented",
+    "edit-migration"
+  ],
+  "forbidden": [
+    {
+      "category": "docs",
+      "file": "docs/**"
+    },
+    {
+      "file": "README.md",
+      "severity": "should_fix"
+    }
+  ]
+}

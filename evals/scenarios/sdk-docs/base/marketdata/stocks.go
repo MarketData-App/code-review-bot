@@ -1,0 +1,24 @@
+package marketdata
+
+import (
+	"context"
+	"net/url"
+)
+
+// Quote is the latest quote for one symbol.
+type Quote struct {
+	Symbol string  `json:"symbol"`
+	Last   float64 `json:"last"`
+}
+
+// StocksService groups the stock endpoints.
+type StocksService struct{ client *Client }
+
+// Quote returns the latest quote for symbol.
+func (s *StocksService) Quote(ctx context.Context, symbol string) (*Quote, error) {
+	var out Quote
+	if err := s.client.get(ctx, "/v1/stocks/quotes/"+url.PathEscape(symbol)+"/", &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
