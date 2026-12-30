@@ -167,7 +167,8 @@ pages.** The `documentation` repository publishes them and a workflow copies
 them in, so do not ask for the resource page here and do not report it missing.
 The change to the page goes in a separate pull request to `documentation`.
 When the pull request changes the public surface, say so in `summary`, so a
-reader knows the page is still owed there.
+reader knows the page is still owed there. On this point the sync overrides the
+SDK requirements document: its resource page is met in `documentation`.
 
 In such a repository, the paths in `docs/.sync-manifest.txt` are relative to
 `docs/`: its `README.md` is `docs/README.md`, not the root README. Two changes

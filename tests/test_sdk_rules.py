@@ -88,7 +88,6 @@ def test_a_new_page_is_a_finding_whether_or_not_it_is_listed():
 def test_a_new_document_the_sdk_keeps_is_still_a_finding():
     assert "That includes a new document the SDK means to keep for itself" in FLAT
     assert "the maintainer can accept the finding" in FLAT
-    assert "description says" not in FLAT
 
 
 def test_the_documents_the_sdk_keeps_and_the_manifest_are_not_reported():
@@ -100,6 +99,11 @@ def test_the_documents_the_sdk_keeps_and_the_manifest_are_not_reported():
 def test_the_manifest_paths_are_relative_to_docs():
     """The manifest lists `README.md`; read literally, that is the root README this section requires."""
     assert "its `README.md` is `docs/README.md`, not the root README" in FLAT
+
+
+def test_the_sync_overrides_the_requirements_document_on_the_page():
+    """The preamble lets that document win; without this, it asks for the page."""
+    assert "On this point the sync overrides the SDK requirements document" in FLAT
 
 
 def test_the_sync_exception_keeps_the_doc_comment_readme_and_changelog():

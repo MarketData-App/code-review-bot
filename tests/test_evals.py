@@ -209,6 +209,24 @@ def test_a_scenario_body_replaces_the_default_description(tmp_path):
     assert other.body == scenarios.BODY
 
 
+def test_the_claude_command_that_runs_skips_the_user_settings(tmp_path, monkeypatch):
+    """Checked on the command the backend executes, so a renamed method fails here."""
+    _, policy = scenarios.build(SCENARIOS["synced-page-missing"], tmp_path)
+    backend = scenarios._backend("claude", policy, tmp_path)
+    ran = []
+
+    def capture(cmd, stdin_text):
+        ran.append(cmd)
+        raise RuntimeError("stop before the model")
+
+    monkeypatch.setattr(backend, "_exec", capture)
+    with pytest.raises(RuntimeError, match="stop before the model"):
+        backend._run("brief")
+    command = ran[0]
+    assert command[command.index("--setting-sources") + 1] == "project"
+    assert "--strict-mcp-config" in command
+
+
 def test_the_codex_home_holds_the_credential_and_nothing_else(tmp_path, monkeypatch):
     """What a person keeps there must not reach the review."""
     mine = tmp_path / "mine"

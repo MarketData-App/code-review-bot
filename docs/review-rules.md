@@ -72,7 +72,10 @@ quiet. A name the bot does not ship fails the run and says so.
   in four of the five SDKs.
 - The testing, documentation and changelog rules restate the SDK requirements
   document at https://www.marketdata.app/docs/internal/sdk-requirements/, which
-  stays authoritative where the two disagree.
+  stays authoritative where the two disagree. The one exception is the
+  resource page in an SDK with `docs/.sync-manifest.txt`: the page is written
+  in the `documentation` repository and synced in, so it is not asked for in
+  the SDK's pull request.
 
 ## Changing the rules
 
